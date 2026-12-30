@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Asesor de la farmacia</title>
+<meta name="description" content="Conversemos sobre su farmacia: preguntas cortas para armar sus manuales y su orden interno.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="Asesor de la farmacia">
+<meta property="og:description" content="Preguntas cortas para armar los manuales y el orden interno de su farmacia.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+:root{color-scheme:light;--ink:#12293d;--mut:#4a6072;--bg:#e6eff5;--card:#fff;--line:#b9cbd8;--go:#0b6047;--yo:#0b6047}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:20px/1.45 'Atkinson Hyperlegible',Verdana,sans-serif}
+main{max-width:680px;margin:auto;padding:22px 16px 40px}
+h1{font-size:30px;line-height:1.15;margin:0 0 6px}
+.sub{margin:0 0 18px;color:var(--mut)}
+.pro{display:flex;align-items:center;gap:12px;font-size:17px;color:var(--mut);margin-bottom:18px}
+.pro progress{flex:1;height:12px;accent-color:var(--go)}
+.b{max-width:88%;padding:13px 16px;border-radius:16px;margin:0 0 12px;overflow-wrap:anywhere;white-space:pre-line}
+.a{background:var(--card);border-bottom-left-radius:4px}
+.y{background:var(--yo);color:#fff;margin-left:auto;width:fit-content;border-bottom-right-radius:4px}
+.ay{display:block;color:var(--mut);font-size:17px;margin-top:4px}
+#ops{display:grid;gap:10px;margin:16px 0}
+button,.btn{font:inherit;font-weight:700;min-height:56px;padding:12px 18px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;text-align:left}
+button:hover{border-color:var(--go)}
+:focus-visible{outline:4px solid #f2a900;outline-offset:2px}
+.go,.btn{background:var(--go);color:#fff;border-color:var(--go);text-align:center;text-decoration:none;display:block}
+textarea{font:inherit;width:100%;min-height:104px;padding:12px;border:2px solid var(--line);border-radius:12px;background:#fff;color:var(--ink)}
+.f{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}.f button{flex:1 1 150px;text-align:center}
+.min{background:none;border:0;text-decoration:underline;font-weight:400;min-height:44px;padding:6px 4px;color:var(--mut)}
+ol{margin:8px 0 0;padding-left:26px}li{margin-bottom:8px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>Asesor de la farmacia</h1>
+<p class="sub">Le hago preguntas cortas. Con sus respuestas, Michael y yo armamos los manuales de su farmacia.</p>
+<div class="pro"><progress id="bar" max="18" value="0" aria-label="Avance"></progress><span id="num"></span></div>
+<div id="chat" aria-live="polite"></div>
+<div id="ops"></div>
+<form id="esc" hidden><label for="txt" class="sub" style="display:block;margin-bottom:6px">Su respuesta</label><textarea id="txt" maxlength="400"></textarea><div class="f"><button class="go">Enviar respuesta</button><button type="button" id="nose">No sé</button></div></form>
+<div id="fin" hidden><a class="btn" id="ws" target="_blank" rel="noopener">Enviar mis respuestas a Michael</a><div class="f"><button type="button" id="cop">Copiar respuestas</button></div><p id="av" class="sub" role="status"></p></div>
+<button type="button" class="min" id="atr" hidden>Corregir la respuesta anterior</button>
+</main>
+<script>
+{
+const N='No sé';
+// k clave, q pregunta, a ayuda, o opciones (si no hay, se escribe)
+const Q=[
+['nombre','¿Cómo se llama su farmacia y en qué sector está?'],
+['horario','¿Qué días y a qué hora atiende?'],
+['equipo','¿Quiénes trabajan ahí y qué hace cada uno?','Por ejemplo: María atiende, Pedro compra y hace la caja.'],
+['mando','Cuando usted no está, ¿quién toma las decisiones?'],
+['quimico','¿Tiene un químico farmacéutico responsable?','',['Sí, viene siempre','Sí, pero viene poco','No tenemos',N]],
+['permiso','¿El permiso de funcionamiento de este año está vigente?','',['Sí, está vigente','Está vencido o en trámite',N]],
+['ventas','¿Dónde se anota cada venta?','',['En un sistema de computadora','En Excel','En un cuaderno','No se anotan todas']],
+['stock','Si le pido una medicina, ¿cómo sabe cuántas quedan?','',['Lo veo en el sistema','Voy a la percha y cuento','De memoria']],
+['conteo','¿Cada cuánto cuentan todo el inventario?','',['Cada mes o antes','Una o dos veces al año','Casi nunca']],
+['caduca','¿Qué hacen con las medicinas que están por vencer?','',['Las revisamos cada mes','Las vemos cuando ya vencieron','No hay un control fijo']],
+['compra','¿Quién hace los pedidos y cómo decide qué comprar?'],
+['llega','Cuando llega un pedido, ¿alguien lo compara con la factura?','Cantidad, lote y fecha de vencimiento.',['Siempre','A veces','No']],
+['caja','¿La caja se cuadra todos los días?','',['Sí, y queda anotado','Sí, pero no se anota','No todos los días']],
+['fiado','¿Venden fiado?','',['No','Sí, y se anota todo','Sí, pero sin buen control']],
+['receta','¿Cómo manejan las medicinas que necesitan receta?','',['Siempre pedimos y revisamos la receta','A veces la pedimos','No tenemos una regla fija']],
+['frio','¿Anotan la temperatura del local y de la refrigeradora?','',['Todos los días','A veces','No']],
+['dolor','¿Qué problema de la farmacia le preocupa más hoy?'],
+['meta','Si en tres meses algo funcionara sin que usted esté encima, ¿qué sería?']];
+const MAL={caja:[['No todos los días','Sí, pero no se anota'],'Caja diaria: apertura, cierre y qué hacer cuando no cuadra'],stock:[['Voy a la percha y cuento','De memoria'],'Inventario: saber cuánto hay sin ir a contar'],conteo:[['Una o dos veces al año','Casi nunca'],'Conteos por partes: unas perchas cada semana'],caduca:[['Las vemos cuando ya vencieron','No hay un control fijo'],'Vencimientos: revisar cada mes y sacar a tiempo'],receta:[['A veces la pedimos','No tenemos una regla fija'],'Venta con receta: una regla igual para todos'],quimico:[['Sí, pero viene poco','No tenemos',N],'Responsable técnico y papeles de la farmacia'],permiso:[['Está vencido o en trámite',N],'Permiso de funcionamiento al día'],llega:[['A veces','No'],'Recepción de pedidos contra factura'],ventas:[['En un cuaderno','No se anotan todas'],'Registro de todas las ventas'],fiado:[['Sí, pero sin buen control'],'Crédito a clientes: a quién, cuánto y hasta cuándo'],frio:[['A veces','No'],'Temperatura y cuidado de las medicinas']};
+const ORD=['permiso','quimico','receta','caja','ventas','stock','caduca','llega','conteo','fiado','frio'];
+const $=i=>document.getElementById(i),K='asesor-farmacia-1';let r={};try{r=JSON.parse(localStorage.getItem(K))||{}}catch{}
+const guarda=()=>{try{localStorage.setItem(K,JSON.stringify(r))}catch{}};
+const bub=(t,c,ay)=>{const d=document.createElement('div');d.className='b '+c;d.textContent=t;if(ay){const s=document.createElement('span');s.className='ay';s.textContent=ay;d.append(s)}$('chat').append(d);return d};
+const texto=()=>'*FARMACIA: RESPUESTAS DE DON LUIS*\n\n'+Q.map(([k,q],i)=>(i+1)+'. '+q+'\n'+(r[k]||'-')).join('\n\n');
+function pinta(){
+  const n=Q.findIndex(([k])=>!r[k]),f=n<0,hechas=f?Q.length:n;$('chat').innerHTML='';$('ops').innerHTML='';
+  $('bar').max=Q.length;$('bar').value=hechas;$('num').textContent=hechas+' de '+Q.length;
+  if(!hechas)bub('Hola. Son '+Q.length+' preguntas y no hay respuestas malas. Si se cansa, cierre la página: al volver en este mismo teléfono sigue donde quedó.','a');
+  Q.slice(Math.max(0,hechas-2),hechas).forEach(([k,q])=>{bub(q,'a');bub(r[k],'y')});
+  $('atr').hidden=!hechas;$('fin').hidden=!f;$('esc').hidden=f||!!Q[n][3];
+  if(f){const m=ORD.filter(k=>MAL[k][0].includes(r[k])).slice(0,3).map(k=>MAL[k][1]);
+    const d=bub(m.length?'Terminamos, gracias. Yo empezaría por esto:':'Terminamos, gracias. Lo básico está en orden; empezamos por escribir lo que ya hacen bien.','a');
+    if(m.length){const o=document.createElement('ol');m.forEach(t=>{const l=document.createElement('li');l.textContent=t;o.append(l)});d.append(o)}
+    bub('Ahora toque el botón verde para enviarle sus respuestas a Michael.','a');$('ws').href='https://wa.me/593964143462?text='+encodeURIComponent(texto());return}
+  const [k,q,ay,op]=Q[n],d=bub(q,'a',ay);
+  if(op)op.forEach(t=>{const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=()=>pon(k,t);$('ops').append(b)});else $('txt').value='';
+  if(hechas)d.scrollIntoView({block:'center'})}
+const pon=(k,t)=>{r[k]=t;guarda();pinta();if(!$('esc').hidden)$('txt').focus({preventScroll:true})};
+const act=()=>Q.find(([k])=>!r[k])[0];
+$('esc').onsubmit=e=>{e.preventDefault();const t=$('txt').value.replace(/\s+/g,' ').trim();if(t)pon(act(),t);else $('txt').focus()};
+$('nose').onclick=()=>pon(act(),N);
+$('atr').onclick=()=>{const n=Q.findIndex(([k])=>!r[k]);delete r[Q[(n<0?Q.length:n)-1][0]];guarda();pinta()};
+$('ws').onclick=()=>$('av').textContent='Se abre WhatsApp. Presione enviar para que le lleguen a Michael.';
+$('cop').onclick=async()=>{try{await navigator.clipboard.writeText(texto());$('av').textContent='Copiado. Péguelo en WhatsApp.'}catch{$('av').textContent='No se pudo copiar. Use el botón verde.'}};
+pinta();
+}
+</script>
+</body>
+</html>
